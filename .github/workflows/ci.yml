@@ -16,11 +16,15 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-      - run: uv sync --frozen --extra dev
+      - run: uv sync --frozen --extra dev --extra full
       - run: uv run ruff check markitdown_serve tests
       - run: uv run ruff format --check markitdown_serve tests
       - run: uv run mypy markitdown_serve
       - run: uv run pytest -v
+      - name: Verify slim Office OCR dependencies
+        run: |
+          uv sync --frozen --extra dev
+          uv run pytest -v tests/test_mermaid_office.py
 
   docker-smoke-test:
     runs-on: ubuntu-latest
@@ -34,8 +38,18 @@ jobs:
           file: Containerfile
           load: true
           tags: markitdown-serve:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=ci-full
+          cache-to: type=gha,scope=ci-full,mode=max
+      - name: Build slim image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Containerfile
+          build-args: INSTALL_FULL_EXTRAS=false
+          load: true
+          tags: markitdown-serve:slim-ci
+          cache-from: type=gha,scope=ci-slim
+          cache-to: type=gha,scope=ci-slim,mode=max
       - name: Smoke test /health, auth, and HTML conversion
         run: |
           docker run -d --name mds -p 8083:8083 \
@@ -58,3 +72,21 @@ jobs:
         run: |
           docker logs mds || true
           docker rm -f mds || true
+      - name: Smoke test slim Office and OCR dependencies
+        run: |
+          docker run -d --name mds-slim -p 8083:8083 \
+            -e EXTERNAL_LOADER_API_KEY=smoke-secret \
+            -e OCR_ENABLED=true \
+            -e LLM_API_KEY=smoke-key \
+            -e LLM_MODEL=smoke-model \
+            markitdown-serve:slim-ci
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8083/health && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8083/health | grep -q '"ocr_enabled":true'
+          docker exec mds-slim python -c "import docx, olefile, openpyxl, pptx, xlrd; from markitdown_ocr._docx_converter_with_ocr import DocxConverterWithOCR; from markitdown_ocr._pdf_converter_with_ocr import PdfConverterWithOCR; from markitdown_ocr._pptx_converter_with_ocr import PptxConverterWithOCR; from markitdown_ocr._xlsx_converter_with_ocr import XlsxConverterWithOCR"
+      - if: always()
+        run: |
+          docker logs mds-slim || true
+          docker rm -f mds-slim || true

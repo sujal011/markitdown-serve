@@ -16,14 +16,16 @@ dependencies = [
     "uvicorn[standard]>=0.58.0,<1.0",
     "openai>=2.54.0,<3.0",
     "httpx>=0.29.0,<1.0",
-    "markitdown[all]>=0.1.10,<0.2.0",
+    "markitdown[docx,outlook,pdf,pptx,xls,xlsx]>=0.1.10,<0.2.0",
     "markitdown-ocr[llm]>=0.1.3,<0.2.0",
-    # Required explicitly so uv resolves markitdown[all]'s beta dependency without
-    # allowing pre-releases for unrelated packages.
-    "azure-ai-contentunderstanding>=1.2.0b3",
 ]
 
 [project.optional-dependencies]
+full = [
+    "markitdown[all]>=0.1.10,<0.2.0",
+    # Keep the beta dependency resolvable without allowing pre-releases elsewhere.
+    "azure-ai-contentunderstanding>=1.2.0b3",
+]
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
