@@ -8,6 +8,10 @@ updates:
       markitdown-upstream:
         patterns:
           - "markitdown*"
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
