@@ -1,5 +1,7 @@
 FROM python:3.13-slim-trixie
 
+ARG INSTALL_FULL_EXTRAS=true
+
 ENV DEBIAN_FRONTEND=noninteractive \
     EXIFTOOL_PATH=/usr/bin/exiftool \
     FFMPEG_PATH=/usr/bin/ffmpeg \
@@ -9,9 +11,12 @@ ENV DEBIAN_FRONTEND=noninteractive \
     HOME=/tmp \
     PORT=8083
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg \
-    libimage-exiftool-perl \
+RUN apt-get update \
+    && if [ "$INSTALL_FULL_EXTRAS" = "true" ]; then \
+        apt-get install -y --no-install-recommends ffmpeg libimage-exiftool-perl; \
+    else \
+        apt-get install -y --no-install-recommends libimage-exiftool-perl; \
+    fi \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
@@ -21,12 +26,20 @@ WORKDIR /app
 # Install dependencies first for fast layer caching on code changes
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-project
+    if [ "$INSTALL_FULL_EXTRAS" = "true" ]; then \
+        uv sync --frozen --no-dev --extra full --no-install-project; \
+    else \
+        uv sync --frozen --no-dev --no-install-project; \
+    fi
 
 COPY markitdown_serve ./markitdown_serve
 COPY README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev
+    if [ "$INSTALL_FULL_EXTRAS" = "true" ]; then \
+        uv sync --frozen --no-dev --extra full; \
+    else \
+        uv sync --frozen --no-dev; \
+    fi
 
 ENV PATH="/app/.venv/bin:$PATH"
 

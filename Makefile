@@ -1,10 +1,10 @@
 .PHONY: install dev lint format typecheck test docker-build up down logs
 
 install:
-	uv sync --frozen --no-dev
+	uv sync --frozen --no-dev --extra full
 
 dev:
-	uv sync --extra dev
+	uv sync --extra dev --extra full
 
 lint:
 	uv run ruff check markitdown_serve tests

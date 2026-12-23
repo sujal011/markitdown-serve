@@ -77,6 +77,20 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
 
+      - name: Compute slim image metadata
+        id: meta-slim
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ${{ env.GHCR_IMAGE }}
+            ${{ steps.dockerhub.outputs.image }}
+          tags: |
+            type=raw,value=slim-latest,enable={{is_default_branch}}
+            type=sha,prefix=slim-sha-
+            type=semver,pattern={{version}}-slim
+            type=semver,pattern={{major}}.{{minor}}-slim
+            type=semver,pattern={{major}}-slim
+
       - name: Build and push multi-arch image
         uses: docker/build-push-action@v7
         with:
@@ -86,7 +100,22 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=publish-full
+          cache-to: type=gha,scope=publish-full,mode=max
+          provenance: true
+          sbom: true
+
+      - name: Build and push multi-arch slim image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: INSTALL_FULL_EXTRAS=false
+          push: true
+          tags: ${{ steps.meta-slim.outputs.tags }}
+          labels: ${{ steps.meta-slim.outputs.labels }}
+          cache-from: type=gha,scope=publish-slim
+          cache-to: type=gha,scope=publish-slim,mode=max
           provenance: true
           sbom: true

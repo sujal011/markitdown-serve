@@ -4,7 +4,7 @@
 [![Publish Docker Image](https://github.com/sujal011/markitdown-serve/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/sujal011/markitdown-serve/actions/workflows/docker-publish.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-FastAPI HTTP server wrapping Microsoft's [`markitdown[all]`](https://github.com/microsoft/markitdown) and [`markitdown-ocr[llm]`](https://pypi.org/project/markitdown-ocr/) to expose an **[Open WebUI External Extraction API](https://docs.openwebui.com/features/knowledge/external-extraction)**-compatible endpoint — with OpenAI-compatible Vision LLM OCR, Mermaid diagram extraction, and structured request logging.
+FastAPI HTTP server wrapping Microsoft's [`markitdown`](https://github.com/microsoft/markitdown) and [`markitdown-ocr[llm]`](https://pypi.org/project/markitdown-ocr/) to expose an **[Open WebUI External Extraction API](https://docs.openwebui.com/features/knowledge/external-extraction)**-compatible endpoint — with OpenAI-compatible Vision LLM OCR, Mermaid diagram extraction, and structured request logging.
 
 ## Features
 
@@ -14,6 +14,7 @@ FastAPI HTTP server wrapping Microsoft's [`markitdown[all]`](https://github.com/
 - **Mermaid diagram preservation**: Extracts simple diagrams as fenced ```` ```mermaid ```` blocks and preserves them intact across **PDF, PNG/JPG, PPTX, DOCX, and XLSX**.
 - **Structured logging**: Correlates `REQ`, `PROCESS`, outgoing LLM OCR requests/responses, and `RES` lines via `X-Request-ID` — without logging secrets, tokens, or base64 image payloads.
 - **Production-ready container**: Multi-arch (`linux/amd64`, `linux/arm64`), non-root user, reproducible `uv.lock`, and built-in Docker `HEALTHCHECK`.
+- **Full and slim images**: The default image retains all MarkItDown formats; the slim image keeps PDF, Office, image, and OCR support while omitting optional audio/video and cloud document-intelligence integrations.
 
 ## Quick Start
 
@@ -52,6 +53,14 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 Tags:
 - `:latest` and `:sha-<short>` on pushes to `main`
 - `:X.Y.Z`, `:X.Y`, `:X` on semver Git tags (`vX.Y.Z`)
+- `:slim-latest` and `:slim-sha-<short>` for the slim Office/OCR image
+- `:X.Y.Z-slim`, `:X.Y-slim`, `:X-slim` on semver Git tags
+
+The slim image retains PDF, DOCX, PPTX, XLS, XLSX, and Outlook MSG conversion, plus the existing OCR workflows. It omits optional audio/video, YouTube-transcription, and Azure document-intelligence integrations. For a local slim build, run:
+
+```bash
+docker build -f Containerfile --build-arg INSTALL_FULL_EXTRAS=false -t markitdown-serve:slim .
+```
 
 ## Open WebUI Setup
 
@@ -153,7 +162,7 @@ INFO [markitdown_serve] RES id=fe832afccda0 PUT /process status=200 duration_ms=
 ## Local Development
 
 ```bash
-uv sync --extra dev
+uv sync --extra dev --extra full
 uv run ruff check markitdown_serve tests
 uv run ruff format --check markitdown_serve tests
 uv run mypy markitdown_serve
