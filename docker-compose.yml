@@ -1,0 +1,16 @@
+name: markitdown-serve
+
+services:
+  markitdown-serve:
+    image: ghcr.io/sujal011/markitdown-serve:${MARKITDOWN_SERVE_TAG:-latest}
+    container_name: ${CONTAINER_NAME:-markitdown-serve}
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "8083"
+    ports:
+      - "${MARKITDOWN_PORT:-8083}:8083"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

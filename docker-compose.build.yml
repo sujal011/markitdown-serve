@@ -1,0 +1,8 @@
+# Development override to build the image locally instead of pulling from GHCR/Docker Hub.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  markitdown-serve:
+    image: markitdown-serve:local
+    build:
+      context: .
+      dockerfile: Containerfile

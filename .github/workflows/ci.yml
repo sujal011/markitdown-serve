@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra dev
+      - run: uv run ruff check markitdown_serve tests
+      - run: uv run ruff format --check markitdown_serve tests
+      - run: uv run mypy markitdown_serve
+      - run: uv run pytest -v
+
+  docker-smoke-test:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
+          load: true
+          tags: markitdown-serve:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test /health, auth, and HTML conversion
+        run: |
+          docker run -d --name mds -p 8083:8083 \
+            -e EXTERNAL_LOADER_API_KEY=smoke-secret \
+            -e OCR_ENABLED=false \
+            markitdown-serve:ci
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8083/health && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8083/health | grep -q '"status":"ok"'
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X PUT http://127.0.0.1:8083/process -H "Content-Type: text/html" --data "<h1>hi</h1>")
+          test "$code" = "401"
+          curl -sf -X PUT http://127.0.0.1:8083/process \
+            -H "Authorization: Bearer smoke-secret" \
+            -H "Content-Type: text/html" \
+            -H "X-Filename: test.html" \
+            --data "<h1>Hello</h1>" | grep -q "# Hello"
+      - if: always()
+        run: |
+          docker logs mds || true
+          docker rm -f mds || true
