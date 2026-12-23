@@ -12,10 +12,10 @@ requires-python = ">=3.11,<3.14"
 authors = [{ name = "sujal011" }]
 keywords = ["markitdown", "open-webui", "ocr", "fastapi", "mermaid", "rag", "markdown"]
 dependencies = [
-    "fastapi>=0.115.0,<1.0",
-    "uvicorn[standard]>=0.30.0,<1.0",
-    "openai>=1.0.0,<3.0",
-    "httpx>=0.27.0,<1.0",
+    "fastapi>=0.168.4,<1.0",
+    "uvicorn[standard]>=0.58.0,<1.0",
+    "openai>=2.54.0,<3.0",
+    "httpx>=0.29.0,<1.0",
     "markitdown[all]>=0.1.10,<0.2.0",
     "markitdown-ocr[llm]>=0.1.3,<0.2.0",
     # Required explicitly so uv resolves markitdown[all]'s beta dependency without
@@ -25,9 +25,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0",
-    "ruff>=0.8",
-    "mypy>=1.11",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
 ]
 
 [project.scripts]
@@ -60,4 +60,4 @@ testpaths = ["tests"]
 
 [tool.uv]
 # markitdown[all] >= 0.1.10 explicitly requires azure-ai-contentunderstanding>=1.2.0b3
-prerelease = "if-necessary-or-explicit"
+prerelease = "if-necessary"
